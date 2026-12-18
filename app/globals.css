@@ -18,6 +18,7 @@
   --accent-paper: #e85d00;
   --gutter: clamp(16px, 2vw, 28px);
   --font-sans: var(--font-archivo), "Helvetica Neue", Arial, system-ui, sans-serif;
+  --font-description: var(--font-inter), var(--font-sans);
   --font-mono: var(--font-jetbrains), "SF Mono", ui-monospace, monospace;
 }
 
@@ -405,6 +406,7 @@ button {
 
 .lead {
   margin: 0;
+  font-family: var(--font-description);
   font-size: clamp(19px, 1.8vw, 26px);
   font-weight: 500;
   line-height: 1.16;
@@ -419,6 +421,7 @@ button {
 .note {
   max-width: 40ch;
   margin: 14px 0 0;
+  font-family: var(--font-description);
   font-size: 15px;
   line-height: 1.36;
   opacity: 0.72;
@@ -600,6 +603,7 @@ button {
 }
 
 .projectNote {
+  font-family: var(--font-description);
   opacity: 0.68;
 }
 
@@ -1148,6 +1152,7 @@ button {
 
 .casePartHead p {
   margin: 0;
+  font-family: var(--font-description);
   font-size: 15px;
   line-height: 1.45;
   opacity: 0.78;
@@ -1196,6 +1201,7 @@ button {
 
 .caseScene figcaption p {
   margin: 0;
+  font-family: var(--font-description);
   font-size: 15.5px;
   line-height: 1.5;
   text-wrap: pretty;
@@ -1300,8 +1306,8 @@ button {
   font-weight: 600;
 }
 
-.caseFoot a,
 .caseFoot button {
+  margin-left: auto;
   padding: 0;
   border: 0;
   background: none;
@@ -1310,7 +1316,6 @@ button {
   transition: color 0.2s ease;
 }
 
-.caseFoot a:hover,
 .caseFoot button:hover {
   color: var(--case-accent);
 }

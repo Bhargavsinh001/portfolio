@@ -9,6 +9,8 @@ import { cn } from "@/lib/utils";
 interface ChipFieldProps {
   chips: Chip[];
   variant?: "tech" | "contact";
+  /** Optional click handler for contact-variant chips (e.g. mail / linkedin). */
+  onChipClick?: (label: string) => void;
 }
 
 interface DragState {
@@ -39,7 +41,7 @@ function ChipIcon({ label }: { label: string }) {
  * Each chip can be dragged around its field (mouse / pen); positions reset
  * whenever the timeline moves to another stop.
  */
-export function ChipField({ chips, variant = "tech" }: ChipFieldProps) {
+export function ChipField({ chips, variant = "tech", onChipClick }: ChipFieldProps) {
   const [offsets, setOffsets] = useState<Record<string, { x: number; y: number }>>({});
   const [dragging, setDragging] = useState<string | null>(null);
   const dragRef = useRef<DragState | null>(null);
@@ -110,6 +112,7 @@ export function ChipField({ chips, variant = "tech" }: ChipFieldProps) {
               onPointerMove={onPointerMove}
               onPointerUp={endDrag}
               onPointerCancel={endDrag}
+              onClick={() => variant === "contact" && onChipClick?.(chip.label)}
             >
               {variant === "contact" ? (
                 <ChipIcon label={chip.label} />

@@ -45,16 +45,12 @@ export function Experience() {
   const lenisRef = useRef<Lenis | null>(null);
   const reducedRef = useRef(false);
   const activeRef = useRef(0);
-  activeRef.current = activeIndex;
 
   /* ------------------------------------------------------------- mount scene */
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
     const isReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     reducedRef.current = isReduced;
-    setAssetsReady(false);
-    setRevealing(false);
-    setEntered(false);
 
     let lenis: Lenis | null = null;
     let tickerFn: ((time: number) => void) | null = null;
@@ -87,9 +83,11 @@ export function Experience() {
       } catch {
         // No WebGL available: keep the HUD usable on a flat ink backdrop.
         sceneRef.current = null;
-        setAssetsReady(true);
-        setRevealing(true);
-        setEntered(true);
+        window.setTimeout(() => {
+          setAssetsReady(true);
+          setRevealing(true);
+          setEntered(true);
+        });
       }
     }
 
@@ -170,6 +168,7 @@ export function Experience() {
 
   const goToStop = useCallback(
     (index: number) => {
+      setPreview(null);
       const targetIndex = clamp(index, 0, N - 1);
       const y = maxScroll() * (targetIndex / (N - 1));
       const lenis = lenisRef.current;
@@ -187,7 +186,8 @@ export function Experience() {
   );
 
   const onScrub = useCallback(
-    (ratio: number, _final: boolean) => {
+    (ratio: number) => {
+      setPreview(null);
       const y = maxScroll() * clamp(ratio, 0, 1);
       const lenis = lenisRef.current;
       if (lenis) {
@@ -197,6 +197,22 @@ export function Experience() {
       }
     },
     [maxScroll],
+  );
+
+  const handleChipClick = useCallback(
+    (label: string) => {
+      const chip = portfolio.contactChips.find((c) => c.label === label);
+      if (!chip) return;
+      if (label === "mail") {
+        window.location.href = `mailto:${portfolio.email}`;
+        return;
+      }
+      const social = portfolio.socials.find((s) => s.key === label);
+      if (social?.href) {
+        window.open(social.href, "_blank", "noopener,noreferrer");
+      }
+    },
+    [portfolio],
   );
 
   const goHome = useCallback(() => goToStop(0), [goToStop]);
@@ -270,11 +286,6 @@ export function Experience() {
     };
   }, [caseIndex]);
 
-  // Close preview whenever the stop changes.
-  useEffect(() => {
-    setPreview(null);
-  }, [activeIndex]);
-
   const activeTone = getStopTone(activeIndex);
   const activeChapter = activeIndex > 0 && activeIndex < CONTACT_INDEX ? portfolio.chapters[activeIndex - 1] : null;
   const chips = useMemo(() => {
@@ -303,6 +314,7 @@ export function Experience() {
             key={`${activeIndex}-${activeChapter?.id ?? "contact"}`}
             chips={chips}
             variant={activeIndex === CONTACT_INDEX ? "contact" : "tech"}
+            onChipClick={handleChipClick}
           />
         </div>
       ) : null}

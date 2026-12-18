@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { PortfolioData, ProjectLink } from "@/data/portfolio";
 import { RiseText } from "@/components/animations/RiseText";
 import { clamp } from "@/lib/utils";
+import { LinkedInIcon, MailIcon } from "@/components/ui/BrandIcons";
 
 export interface PreviewRequest {
   src: string;
@@ -172,9 +173,14 @@ export function Hud({
             </p>
             <div className="left contactLeft">
               <p className="thesis">{data.contactThesis}</p>
-              <a className="mail" href={`mailto:${data.email}`}>
-                {data.emailDisplay}
-              </a>
+              <div className="contactLinks">
+                <a className="contactLink mail" href={`mailto:${data.email}`} aria-label="Email">
+                  <MailIcon width={18} height={18} />
+                </a>
+                <a className="contactLink linkedin" href={data.socials.find((s) => s.key === "linkedin")?.href} target="_blank" rel="noreferrer" aria-label="LinkedIn">
+                  <LinkedInIcon width={18} height={18} />
+                </a>
+              </div>
             </div>
           </>
         ) : chapter ? (

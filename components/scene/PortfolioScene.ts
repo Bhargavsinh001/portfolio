@@ -280,7 +280,7 @@ export class PortfolioScene {
 
   private async loadPortrait(): Promise<void> {
     try {
-      const shape = await loadPortraitShape("/models/portrait-placeholder.bin");
+      const shape = await loadPortraitShape("/models/portrait.bin");
       registerPortrait(shape);
       // The render loop may already have packed the procedural fallback for
       // the first stop before this fetch resolved — drop it and re-pack.

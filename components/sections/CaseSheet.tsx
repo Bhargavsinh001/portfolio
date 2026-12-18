@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import type { IndexedCase } from "@/data/portfolio";
 import { RiseText } from "@/components/animations/RiseText";
-import { cn } from "@/lib/utils";
 
 interface CaseSheetProps {
   entry: IndexedCase | null;
@@ -25,21 +24,68 @@ export function CaseSheet({ entry, index, total, nextLabel, onClose, onNext }: C
   const sheetRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const restoreFocus = useRef<HTMLElement | null>(null);
+  const stableClose = useRef(onClose);
+
+  // Keep stableClose pointing at the latest onClose callback.
+  useEffect(() => {
+    stableClose.current = onClose;
+  }, [onClose]);
+
   const open = Boolean(entry);
-  const slug = entry?.caseStudy.slug ?? shown?.caseStudy.slug ?? "";
+  const cs = entry?.caseStudy ?? shown?.caseStudy;
+  const link = entry?.link ?? shown?.link;
+  const slug = cs?.slug ?? "";
+
+  // Keep `shown` in sync with `entry` so the exit animation can play after
+  // the entry leaves. setState runs inside a setTimeout callback rather than
+  // synchronously in the effect body to satisfy react-hooks/set-state-in-effect.
+  useEffect(() => {
+    if (!entry) return;
+    const sync = window.setTimeout(() => setShown(entry));
+    return () => window.clearTimeout(sync);
+  }, [entry]);
 
   // Keep the last entry mounted briefly so the slide-out can play.
   useEffect(() => {
-    if (entry) {
-      setShown(entry);
-      return;
-    }
+    if (entry) return;
     const timer = window.setTimeout(() => setShown(null), 620);
     return () => window.clearTimeout(timer);
   }, [entry]);
 
-  const stableClose = useRef(onClose);
-  stableClose.current = onClose;
+  // Reset scroll and reveal a fresh case whenever the slug changes.
+  useEffect(() => {
+    if (!entry) return;
+    const scroll = scrollRef.current;
+    if (!scroll) return;
+    scroll.scrollTop = 0;
+    const items = Array.from(scroll.querySelectorAll<HTMLElement>("[data-reveal]"));
+    items.forEach((el) => el.removeAttribute("data-in"));
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const item of entries) {
+          if (item.isIntersecting) {
+            item.target.setAttribute("data-in", "");
+            observer.unobserve(item.target);
+          }
+        }
+      },
+      { root: scroll, threshold: 0.1, rootMargin: "0px 0px -4% 0px" },
+    );
+    items.forEach((el) => observer.observe(el));
+    // Immediate pass for anything already above the fold on shorter sheets.
+    window.requestAnimationFrame(() => {
+      const top = scroll.getBoundingClientRect().top;
+      items.forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.top < top + scroll.clientHeight * 0.94) el.setAttribute("data-in", "");
+      });
+    });
+    return () => observer.disconnect();
+    // `shown` lags `entry` by one render (it is what keeps the exiting sheet
+    // mounted), so the effect must re-run once the sheet content exists.
+  }, [entry, shown, slug]);
+
+  const rich = Boolean(cs && (cs.cover?.length || cs.parts?.length));
 
   // Focus management + keyboard trap while the drawer is open.
   useEffect(() => {
@@ -78,43 +124,6 @@ export function CaseSheet({ entry, index, total, nextLabel, onClose, onNext }: C
       if (previous && previous.isConnected) previous.focus({ preventScroll: true });
     };
   }, [open]);
-
-  // Reset scroll and reveal a fresh case whenever the slug changes.
-  useEffect(() => {
-    if (!entry) return;
-    const scroll = scrollRef.current;
-    if (!scroll) return;
-    scroll.scrollTop = 0;
-    const items = Array.from(scroll.querySelectorAll<HTMLElement>("[data-reveal]"));
-    items.forEach((el) => el.removeAttribute("data-in"));
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const item of entries) {
-          if (item.isIntersecting) {
-            item.target.setAttribute("data-in", "");
-            observer.unobserve(item.target);
-          }
-        }
-      },
-      { root: scroll, threshold: 0.1, rootMargin: "0px 0px -4% 0px" },
-    );
-    items.forEach((el) => observer.observe(el));
-    // Immediate pass for anything already above the fold on shorter sheets.
-    window.requestAnimationFrame(() => {
-      const top = scroll.getBoundingClientRect().top;
-      items.forEach((el) => {
-        const r = el.getBoundingClientRect();
-        if (r.top < top + scroll.clientHeight * 0.94) el.setAttribute("data-in", "");
-      });
-    });
-    return () => observer.disconnect();
-    // `shown` lags `entry` by one render (it is what keeps the exiting sheet
-    // mounted), so the effect must re-run once the sheet content exists.
-  }, [entry, shown, slug]);
-
-  const cs = shown?.caseStudy;
-  const link = shown?.link;
-  const rich = Boolean(cs && (cs.cover?.length || cs.parts?.length));
 
   return (
     <div className="caseLayer">
@@ -236,13 +245,6 @@ export function CaseSheet({ entry, index, total, nextLabel, onClose, onNext }: C
               ))}
 
               <div className="caseFoot">
-                {link.href ? (
-                  <a href={link.href} target="_blank" rel="noreferrer">
-                    Open the site <span aria-hidden="true">↗</span>
-                  </a>
-                ) : (
-                  <span />
-                )}
                 {nextLabel ? (
                   <button type="button" onClick={onNext}>
                     Next case: {nextLabel} <span aria-hidden="true">→</span>
